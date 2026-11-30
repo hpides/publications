@@ -1,0 +1,69 @@
+actions:
+  - name: add-publication
+    label: Add publication
+    workflow: pages-cms-publication.yml
+    ref: main
+    fields:
+      - name: publication_id
+        label: "Publication ID (unique)"
+        type: text
+        required: true
+      - name: title
+        label: Title
+        type: text
+        required: true
+      - name: authors
+        label: "Authors (separate names with semicolons)"
+        type: text
+        required: true
+      - name: venue
+        label: Venue
+        type: text
+      - name: year
+        label: Year
+        type: text
+        required: true
+      - name: publication_type
+        label: Publication type
+        type: text
+        default: Conference Paper
+        required: true
+      - name: abstract
+        label: Abstract
+        type: textarea
+      - name: doi
+        label: DOI or publisher URL
+        type: text
+      - name: bibtex
+        label: BibTeX
+        type: textarea
+      - name: artifacts
+        label: "Artifact links (one Name=https://… per line)"
+        type: textarea
+
+  - name: edit-publication
+    label: Edit publication
+    workflow: pages-cms-publication.yml
+    ref: main
+    fields:
+      - name: publication_id
+        label: Existing publication ID
+        type: text
+        required: true
+      - name: field
+        label: Field to change
+        type: select
+        required: true
+        options:
+          - {label: Title, value: title}
+          - {label: Authors, value: authors}
+          - {label: Venue, value: venue}
+          - {label: Year, value: year}
+          - {label: Publication type, value: type}
+          - {label: Abstract, value: abstract}
+          - {label: DOI or publisher URL, value: doi}
+          - {label: BibTeX, value: bibtex}
+          - {label: Artifact links, value: artifacts}
+      - name: value
+        label: "New value (leave blank to clear an optional field)"
+        type: textarea
