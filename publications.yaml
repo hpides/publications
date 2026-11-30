@@ -6154,29 +6154,3 @@ publications:
     artifacts:
       "Paper": "https://dl.acm.org/doi/pdf/10.1145/3735654.3735940"
       "Code": "https://github.com/hpides/pq-bench"
-
-  - id: "test"
-    title: "Test"
-    authors:
-      - "Jonas, Ilin, Ricardo, Nils"
-    venue: "Test Venue"
-    year: 2026
-    type: "Conference Paper"
-    abstract: >-
-      This
-      is
-      a
-      test for the form
-    doi: "https://dl.acm.org/doi/abs/10.1145/3735654.3735940"
-    bibtex: |-
-      @inproceedings{schulze2025pq,
-        title={Pq bench: Benchmarking pruning and quantization techniques},
-        author={Schulze, Jonas and Strassenburg, Nils and Rabl, Tilmann},
-        booktitle={Proceedings of the Workshop on Data Management for End-to-End Machine Learning},
-        pages={1--6},
-        year={2025}
-      }
-    artifacts:
-      "Paper": "https://www.google.com/search?client=ubuntu-sn&channel=fs&q=icde+workshops+2027"
-      "Code": "https://icde2027.github.io/workshops.html"
-      "Video": "https://dolapworkshop.github.io/dolap-2027/important-dates"
