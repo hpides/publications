@@ -1,6 +1,7 @@
 name: Add publication
 
 "on":
+  workflow_call:
   workflow_dispatch:
     inputs:
       publication_id:
@@ -52,7 +53,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
-      - name: Validate, append, and commit the publication
+      - name: Validate and commit the publication
         shell: bash
         run: |
           python3 -m venv "$RUNNER_TEMP/publication-venv"
@@ -76,6 +77,10 @@ jobs:
             git switch --detach "$base"
             title="$("$publication_python" .github/scripts/append_publication.py)"
             git add -- publications.yaml
+            if git diff --cached --quiet; then
+              printf '%s\n' 'The publication already has that value.'
+              exit 0
+            fi
             git commit -m "$title" -m "$run_trailer"
             if git push origin "HEAD:$ref"; then
               published_commit="$(git rev-parse HEAD)"

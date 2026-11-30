@@ -1,0 +1,15 @@
+name: Publish from Pages CMS
+
+"on":
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: "Pages CMS action and form values"
+        required: true
+        type: string
+
+jobs:
+  publish:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/add-publication.yml

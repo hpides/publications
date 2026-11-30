@@ -1,4 +1,4 @@
-"""Append a publication submitted through the Add publication workflow."""
+"""Apply a publication submission from GitHub Actions or Pages CMS."""
 
 import json
 import os
@@ -8,6 +8,11 @@ from textwrap import dedent
 from urllib.parse import urlsplit
 
 import yaml
+
+PUBLICATION_FIELDS = (
+    "id", "title", "authors", "venue", "year", "type", "abstract", "doi", "bibtex", "artifacts",
+)
+INPUT_NAMES = {"id": "publication_id", "type": "publication_type"}
 
 
 def single_line(value, label, *, required=False):
@@ -40,27 +45,32 @@ def parse_artifacts(value):
     return artifacts
 
 
-def publication_from_inputs(inputs):
-    field = inputs.get
-    authors = [
-        single_line(author, "Author name", required=True)
-        for author in field("authors", "").split(";")
-    ]
-    year = field("year", "").strip()
-    if not re.fullmatch(r"[1-9][0-9]{3}", year):
-        raise ValueError("Year must be a four-digit number.")
+def parse_field(key, value):
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        raise ValueError(f"{key} must be text.")
+    if key == "authors":
+        return [single_line(name, "Author name", required=True) for name in value.split(";")]
+    if key == "year":
+        year = value.strip()
+        if not re.fullmatch(r"[1-9][0-9]{3}", year):
+            raise ValueError("Year must be a four-digit number.")
+        return int(year)
+    if key == "abstract":
+        return "\n".join(line.strip() for line in value.splitlines()).strip()
+    if key == "bibtex":
+        return dedent("\n".join(value.splitlines()).expandtabs(4)).strip()
+    if key == "artifacts":
+        return parse_artifacts(value)
+    labels = {"id": "Publication ID", "type": "Publication type", "doi": "DOI"}
+    return single_line(value, labels.get(key, key.title()), required=key in ("id", "title", "type"))
 
+
+def publication_from_inputs(inputs):
     return {
-        "id": single_line(field("publication_id", ""), "Publication ID", required=True),
-        "title": single_line(field("title", ""), "Title", required=True),
-        "authors": authors,
-        "venue": single_line(field("venue", ""), "Venue"),
-        "year": int(year),
-        "type": single_line(field("publication_type", ""), "Publication type", required=True),
-        "abstract": "\n".join(line.strip() for line in field("abstract", "").splitlines()).strip(),
-        "doi": single_line(field("doi", ""), "DOI"),
-        "bibtex": dedent("\n".join(field("bibtex", "").splitlines()).expandtabs(4)).strip(),
-        "artifacts": parse_artifacts(field("artifacts", "")),
+        key: parse_field(key, inputs.get(INPUT_NAMES.get(key, key), ""))
+        for key in PUBLICATION_FIELDS
     }
 
 
@@ -78,29 +88,33 @@ def block_field(key, indicator, value):
     ]
 
 
+def render_field(key, value):
+    if key == "authors":
+        return ["    authors:", *(f"      - {quoted(name)}" for name in value)]
+    if key == "artifacts" and value:
+        return ["    artifacts:", *(f"      {quoted(label)}: {quoted(url)}" for label, url in value.items())]
+    if key in ("abstract", "bibtex"):
+        return block_field(key, ">-" if key == "abstract" else "|-", value)
+    return [f"    {key}: {quoted(value)}"]
+
+
 def render_publication(publication):
-    artifacts = publication["artifacts"]
     return "\n".join([
         f'  - id: {quoted(publication["id"])}',
-        f'    title: {quoted(publication["title"])}',
-        "    authors:",
-        *(f"      - {quoted(author)}" for author in publication["authors"]),
-        f'    venue: {quoted(publication["venue"])}',
-        f'    year: {publication["year"]}',
-        f'    type: {quoted(publication["type"])}',
-        *block_field("abstract", ">-", publication["abstract"]),
-        f'    doi: {quoted(publication["doi"])}',
-        *block_field("bibtex", "|-", publication["bibtex"]),
-        "    artifacts:" if artifacts else "    artifacts: {}",
-        *(f"      {quoted(label)}: {quoted(url)}" for label, url in artifacts.items()),
+        *(line for key in PUBLICATION_FIELDS[1:] for line in render_field(key, publication[key])),
     ]) + "\n"
+
+
+def read_archive(source):
+    document = yaml.safe_load(source)
+    if not isinstance(document, dict) or not isinstance(document.get("publications"), list):
+        raise ValueError("The YAML file must contain a top-level publications list.")
+    return document
 
 
 def append_publication(path, publication):
     original = path.read_bytes()
-    document = yaml.safe_load(original)
-    if not isinstance(document, dict) or not isinstance(document.get("publications"), list):
-        raise ValueError("The YAML file must contain a top-level publications list.")
+    document = read_archive(original)
     entries = document["publications"]
     if any(str(entry["id"]).strip() == publication["id"] for entry in entries):
         raise ValueError(f'Publication ID already exists: {publication["id"]}')
@@ -121,15 +135,78 @@ def append_publication(path, publication):
     path.write_bytes(updated)
 
 
+def edit_publication(path, publication_id, key, value):
+    source = path.read_bytes().decode()
+    document = read_archive(source)
+    entries = document["publications"]
+    matches = [i for i, entry in enumerate(entries) if str(entry["id"]).strip() == publication_id]
+    if len(matches) != 1:
+        raise ValueError(f"Expected one publication with ID {publication_id}, found {len(matches)}.")
+    index = matches[0]
+    newline = "\r\n" if "\r\n" in source else "\n"
+    field_text = newline.join(render_field(key, value))
+    saved_value = yaml.safe_load(field_text)[key]
+    if entries[index].get(key) == saved_value:
+        return
+
+    # PyYAML's source marks let us replace just the edited field.
+    archive = yaml.compose(source, Loader=yaml.SafeLoader)
+    fields = next(node.value[index].value for name, node in archive.value if name.value == "publications")
+    first_property = fields[1][0].start_mark
+    start = end = first_property.index - first_property.column
+    replacement = field_text + newline
+    for name, node in fields:
+        if name.value != key:
+            continue
+        start = name.start_mark.index - name.start_mark.column
+        mark = node.end_mark
+        if (isinstance(node, yaml.ScalarNode) and node.style not in ("|", ">")) or getattr(node, "flow_style", False):
+            end = mark.index
+            replacement = field_text
+        else:
+            end = mark.index if mark.index == len(source) else mark.index - mark.column
+            blank_lines = re.search(r"(?:^[ \t]*\r?\n)+\Z", source[start:end], re.MULTILINE)
+            replacement = field_text + newline + (blank_lines[0] if blank_lines else "")
+        break
+
+    updated = source[:start] + replacement + source[end:]
+    entries[index][key] = saved_value
+    if read_archive(updated) != document:
+        raise ValueError("Updating the publication would change other YAML data.")
+    path.write_bytes(updated.encode())
+
+
+def apply_submission(path, inputs):
+    action = "add-publication"
+    if "payload" in inputs:
+        payload = json.loads(inputs["payload"])
+        if (
+            not isinstance(payload, dict) or payload.get("source") != "pages-cms"
+            or not isinstance(payload.get("inputs"), dict) or not isinstance(payload.get("action"), dict)
+        ):
+            raise ValueError("Expected a Pages CMS action payload.")
+        action = payload["action"].get("name")
+        inputs = payload["inputs"]
+    if action == "add-publication":
+        publication = publication_from_inputs(inputs)
+        append_publication(path, publication)
+        return f'Add publication: {publication["id"]}'
+    if action == "edit-publication":
+        publication_id = parse_field("id", inputs.get("publication_id"))
+        key = inputs.get("field")
+        if key not in PUBLICATION_FIELDS[1:]:
+            raise ValueError("Select a publication field to update.")
+        edit_publication(path, publication_id, key, parse_field(key, inputs.get("value")))
+        return f"Edit publication: {publication_id} ({key})"
+    raise ValueError("Unknown Pages CMS publication action.")
+
+
 def main():
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
     try:
-        publication = publication_from_inputs(event["inputs"])
-        append_publication(Path("publications.yaml"), publication)
+        print(apply_submission(Path("publications.yaml"), event["inputs"]))
     except (ValueError, yaml.YAMLError) as error:
-        raise SystemExit(f"Could not add publication. {error}") from None
-
-    print(f'Add publication: {publication["id"]}')
+        raise SystemExit(f"Could not save publication. {error}") from None
 
 
 if __name__ == "__main__":

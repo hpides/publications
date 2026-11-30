@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add a publication · DES</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='form.css') }}">
+  <script src="{{ url_for('static', filename='form.js') }}" defer></script>
+</head>
+<body>
+  {% macro artifact_row(label='', link='') %}
+    <div class="artifact">
+      <label>
+        <span>Link name</span>
+        <input name="artifact_label" placeholder="Paper" value="{{ label }}">
+      </label>
+      <label>
+        <span>URL</span>
+        <input name="artifact_url" type="url" placeholder="https://…" value="{{ link }}">
+      </label>
+      <button class="quiet remove-artifact" type="button" aria-label="Remove this artifact link">Remove</button>
+    </div>
+  {% endmacro %}
+  <main class="shell">
+    <header class="masthead">
+      <p class="team">Data Engineering Systems</p>
+      {% if login %}
+        <form class="account" action="{{ url_for('sign_out') }}" method="post">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <span>@{{ login }}</span>
+          <button class="quiet" type="submit">Sign out</button>
+        </form>
+      {% endif %}
+    </header>
+
+    <div class="intro">
+      <h1>Add a publication</h1>
+      {% if allowed %}
+        <p>Publish a paper, thesis, or other research output to the DES publications list.</p>
+      {% else %}
+        <p>Sign in with a GitHub account that has write access to <strong>hpides/publications</strong>.</p>
+      {% endif %}
+    </div>
+
+    {% if error %}
+      <p class="notice error" role="alert">{{ error }}</p>
+    {% endif %}
+    {% if allowed %}
+      {% for run_url in get_flashed_messages(category_filter=['workflow_run']) %}
+        <p class="notice" role="status">Submission sent to GitHub. <a href="{{ run_url }}">Check the workflow run for the result</a>.</p>
+      {% endfor %}
+      <form class="publication" id="publication-form" method="post" action="{{ url_for('submit') }}">
+        <input type="hidden" name="csrf" value="{{ session.csrf }}">
+
+        <fieldset>
+          <legend>Publication details</legend>
+          <div class="fields">
+            <label class="wide">
+              <span>Title</span>
+              <input name="title" value="{{ values.get('title', '') }}" required>
+            </label>
+            <label>
+              <span>Publication ID</span>
+              <input name="publication_id" value="{{ values.get('publication_id', '') }}"
+                     placeholder="lastname2026shorttitle" required spellcheck="false">
+            </label>
+            <label>
+              <span>Year</span>
+              <input name="year" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4"
+                     value="{{ values.get('year', '') }}" placeholder="2026" required>
+            </label>
+            <label class="wide">
+              <span>Authors</span>
+              <input name="authors" value="{{ values.get('authors', '') }}"
+                     aria-describedby="authors-help" required>
+              <small id="authors-help">Separate names with semicolons. Match the archive’s spelling to keep existing author links.</small>
+            </label>
+            <label>
+              <span>Type</span>
+              <input name="publication_type" list="types"
+                     value="{{ values.get('publication_type', 'Conference Paper') }}" required>
+              <datalist id="types">
+                <option value="Conference Paper">
+                <option value="Workshop Paper">
+                <option value="Journal Paper">
+                <option value="PhD Thesis">
+                <option value="Demonstration">
+                <option value="Book Chapter">
+                <option value="arXiv Paper">
+              </datalist>
+            </label>
+            <label>
+              <span>Venue <small>Optional</small></span>
+              <input name="venue" value="{{ values.get('venue', '') }}">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Abstract and citation</legend>
+          <div class="fields">
+            <label class="wide">
+              <span>Abstract <small>Optional</small></span>
+              <textarea name="abstract" rows="6">{{ values.get('abstract', '') }}</textarea>
+            </label>
+            <label class="wide">
+              <span>DOI or publisher URL <small>Optional</small></span>
+              <input name="doi" value="{{ values.get('doi', '') }}"
+                     placeholder="10.1145/2484848.2484848" spellcheck="false">
+            </label>
+            <label class="wide">
+              <span>BibTeX <small>Optional</small></span>
+              <textarea class="bibtex" name="bibtex" rows="6"
+                        spellcheck="false">{{ values.get('bibtex', '') }}</textarea>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Artifacts <small>Optional</small></legend>
+          <div id="artifact-rows">
+            {% for label, link in artifacts %}{{ artifact_row(label, link) }}{% endfor %}
+          </div>
+          <template id="artifact-template">{{ artifact_row() }}</template>
+          <button class="button secondary" id="add-artifact" type="button">+ Add link</button>
+        </fieldset>
+
+        <footer class="submit">
+          <p>A successful run commits this entry directly to <code>main</code>.</p>
+          <button class="button primary" id="publish" type="submit">Publish entry</button>
+        </footer>
+      </form>
+    {% elif not login %}
+      <a class="button primary" href="{{ url_for('sign_in') }}">Sign in with GitHub</a>
+    {% elif not error %}
+      <p class="notice error" role="alert">Your GitHub account needs write access to this repository.</p>
+    {% endif %}
+    <footer class="links">
+      <a href="https://github.com/hpides/publications">View repository</a>
+      {% if allowed %}<a href="{{ workflow_url }}">View publication workflow</a>{% endif %}
+    </footer>
+  </main>
+</body>
+</html>
