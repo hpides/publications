@@ -1,0 +1,99 @@
+name: Add publication
+
+"on":
+  workflow_dispatch:
+    inputs:
+      publication_id:
+        description: "Unique ID (for example, schulze2025pq)"
+        required: true
+        type: string
+      title:
+        description: "Publication title"
+        required: true
+        type: string
+      authors:
+        description: "Author names in order, separated by semicolons"
+        required: true
+        type: string
+      venue:
+        description: "Venue (for example, DEEM '25 @ SIGMOD)"
+        type: string
+      year:
+        description: "Four-digit publication year"
+        required: true
+        type: string
+      publication_type:
+        description: "Publication type (any label, for example Workshop Paper)"
+        required: true
+        default: "Conference Paper"
+        type: string
+      abstract:
+        description: "Abstract text"
+        type: string
+      doi:
+        description: "Bare DOI or full HTTP(S) URL"
+        type: string
+      bibtex:
+        description: "BibTeX record (one line here, or use the CLI for multiple lines)"
+        type: string
+      artifacts:
+        description: "Links in the form Paper=https://... | Code=https://..."
+        type: string
+
+jobs:
+  add-publication:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Validate, append, and commit the publication
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/publication-venv"
+          publication_python="$RUNNER_TEMP/publication-venv/bin/python"
+          "$publication_python" -m pip install 'PyYAML==6.0.3'
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          ref="refs/heads/$GITHUB_REF_NAME"
+          run_trailer="Publication workflow run: $GITHUB_RUN_ID"
+          published_commit=""
+
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin "$ref"
+            base="$(git rev-parse FETCH_HEAD)"
+            published_commit="$(git log -1 --format=%H --grep="^$run_trailer$" "$base")"
+            if [[ -n "$published_commit" ]]; then
+              break
+            fi
+
+            git switch --detach "$base"
+            title="$("$publication_python" .github/scripts/append_publication.py)"
+            git add -- publications.yaml
+            git commit -m "$title" -m "$run_trailer"
+            if git push origin "HEAD:$ref"; then
+              published_commit="$(git rev-parse HEAD)"
+              break
+            fi
+
+            remote_ref="$(git ls-remote origin "$ref")"
+            if [[ "${remote_ref%%$'\t'*}" == "$base" ]]; then
+              exit 1
+            fi
+            printf 'The branch advanced during attempt %s. Checking for the latest version.\n' "$attempt"
+          done
+
+          if [[ -z "$published_commit" ]]; then
+            printf 'The branch kept changing. Re-run this workflow to try again.\n' >&2
+            exit 1
+          fi
+
+          commit_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$published_commit"
+          printf 'Publication commit: %s\n' "$commit_url"
+          printf '[View the publication commit](%s)\n' "$commit_url" >> "$GITHUB_STEP_SUMMARY"
