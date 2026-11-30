@@ -4,7 +4,11 @@
 
 ## 🇬🇧 How to add a new publication
 
-Copy, edit, and append the following template block to [the YAML file](publications.yaml):
+The most convenient way would be to add a publication via [GitHub Pages](https://app.pagescms.org/github/hpides/publications/main).
+
+<img width="481" height="289" alt="image" src="https://github.com/user-attachments/assets/9a579805-25de-4086-8029-993d7a664450" />
+
+Alternatively, copy, edit, and append the following template block to [the YAML file](publications.yaml):
 
 ```
   - id: "templatePublication"
@@ -53,7 +57,11 @@ Authors that are added to the author block at the very top of the YAML file will
 
 ## 🇩🇪 Neue Publikationen hinzufügen
 
-Kopiere die folgende Vorlage, passe sie an und füge sie am Ende der [YAML-Datei](publications.yaml) ein:
+Die einfachste Variante ist, die Publikation via [GitHub Pages](https://app.pagescms.org/github/hpides/publications/main) hinzuzufügen.
+
+<img width="481" height="289" alt="image" src="https://github.com/user-attachments/assets/9a579805-25de-4086-8029-993d7a664450" />
+
+Alternativ kopiere die folgende Vorlage, passe sie an und füge sie am Ende der [YAML-Datei](publications.yaml) ein:
 
 ```
   - id: "templatePublication"
