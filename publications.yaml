@@ -6130,7 +6130,7 @@ publications:
       "Paper": "https://hpi.de/fileadmin/user_upload/90_Research_Groups/rabl/Documents/papers/2026/Filter-Sliced_Aggregation_for_Ad-hoc_Stream_Processing.pdf"
 
   - id: "schulze2025pq"
-    title: "PQ bench: Benchmarking pruning and quantization techniques"
+    title: "PQ Bench: Benchmarking Pruning and Quantization Techniques"
     authors:
       - "Jonas Schulze"
       - "Nils Strassenburg"
