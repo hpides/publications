@@ -13,7 +13,7 @@ actions:
         type: text
         required: true
       - name: authors
-        label: "Authors (separate names with semicolons)"
+        label: "Authors (separate names with ;)"
         type: text
         required: true
       - name: venue
@@ -24,7 +24,7 @@ actions:
         type: text
         required: true
       - name: publication_type
-        label: Publication type
+        label: "Publication type (Usually Conference Paper, Workshop Paper, or Journal Paper)"
         type: text
         default: Conference Paper
         required: true
@@ -38,7 +38,7 @@ actions:
         label: BibTeX
         type: textarea
       - name: artifacts
-        label: "Artifact links (one Name=https://… per line)"
+        label: "Artifact links - For example Paper=https://… or Code=https://… (each entry needs to be in a new line, can be as many as needed)"
         type: textarea
 
   - name: edit-publication
