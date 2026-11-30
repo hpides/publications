@@ -5979,7 +5979,7 @@ publications:
     artifacts:
       "Paper": "https://hpi.de/fileadmin/user_upload/90_Research_Groups/rabl/Documents/papers/2026/Taha_Tekdogan_TPCTC.pdf"
 
-    - id: "schielicke2026hbm"
+  - id: "schielicke2026hbm"
     title: "Characterising CPU-initiated High Bandwidth Memory Access"
     authors:
       - "Clemens Schielicke"
