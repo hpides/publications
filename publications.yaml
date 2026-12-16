@@ -30,14 +30,14 @@ publications:
       - "Tilmann Rabl"
     venue: "SIGMOD Record"
     year: 2026
-    type: "Conference Paper"
+    type: "Journal Paper"
     abstract: >-
       The SIGMOD Programming Contest is an annual contest that accompanies the ACM SIGMOD conference. The contest is open to student teams of any level from degree-granting institutions. In 2025, in its 17th iteration, the task was to implement efficient join pipelines. Contestants were given join graphs and pre-filtered in-memory input tables of the Join Order Benchmark. The task focused on implementing join pipelines that perform well across a wide range of CPUs (including x86, ARM, and IBM Power). The winner was the team whose solution achieved the fastest geometric mean runtime across all evaluated servers. In this report, we give an overview of the contest, its setup, and rules. We discuss the winning solutions and lessons learned throughout the contest to help upcoming organizers of the SIGMOD programming contests.
     doi: ""
     bibtex: |-
-      @inproceedings{sigmodrecord2026programmingcontest,
+      @article{sigmodrecord2026programmingcontest,
         author = {Martin Boissier and Runzhong Li and Florian Schmeller and Marcel Weisgut and Bo Tang and Matthias Boehm and Tilmann Rabl},
-        booktitle = {SIGMOD Record},
+        journal = {{SIGMOD} Record},
         title = {The 17th SIGMOD Programming Contest 2025 on Efficient Join Pipelines – Insights and Lessons Learned},
         year = {2026}
       }
